@@ -1,7 +1,6 @@
 const SMART_QUOTES = /[“”‘’]/g;
 const BARE_KEYS = /([{,]\s*)([A-Za-z_$][\w$-]*)(\s*:)/g;
 const TRAILING_COMMAS = /,\s*([}\]])/g;
-const SINGLE_QUOTED_STRING = /'((?:\\.|[^'\\])*)'/g;
 
 function normalizeSmartQuotes(input) {
   return input.replace(SMART_QUOTES, (char) => {
@@ -77,6 +76,77 @@ function toJsonDoubleQuotedString(value) {
   return JSON.stringify(value.replace(/\\'/g, "'"));
 }
 
+function convertSingleQuotedStrings(input) {
+  let output = '';
+  let quote = null;
+  let escaped = false;
+  let converted = false;
+
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+
+    if (quote === '"') {
+      output += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (quote === "'") {
+      let value = '';
+
+      while (index < input.length) {
+        const current = input[index];
+
+        if (current === '\\' && index + 1 < input.length) {
+          value += current;
+          index += 1;
+          value += input[index];
+          index += 1;
+          continue;
+        }
+
+        if (current === "'") {
+          output += toJsonDoubleQuotedString(value);
+          converted = true;
+          quote = null;
+          break;
+        }
+
+        value += current;
+        index += 1;
+      }
+
+      if (quote === "'") {
+        output += `'${value}`;
+        break;
+      }
+
+      continue;
+    }
+
+    if (char === '"') {
+      quote = char;
+      output += char;
+      continue;
+    }
+
+    if (char === "'") {
+      quote = char;
+      continue;
+    }
+
+    output += char;
+  }
+
+  return { output, converted };
+}
+
 export function repairJsonLike(input) {
   const repairs = [];
   let normalized = String(input);
@@ -102,13 +172,10 @@ export function repairJsonLike(input) {
     normalized = withQuotedKeys;
   }
 
-  const withDoubleQuotedStrings = normalized.replace(
-    SINGLE_QUOTED_STRING,
-    (_, value) => toJsonDoubleQuotedString(value)
-  );
-  if (withDoubleQuotedStrings !== normalized) {
+  const singleQuotedConverted = convertSingleQuotedStrings(normalized);
+  if (singleQuotedConverted.converted) {
     repairs.push('Converted single-quoted strings');
-    normalized = withDoubleQuotedStrings;
+    normalized = singleQuotedConverted.output;
   }
 
   const withoutTrailingCommas = normalized.replace(TRAILING_COMMAS, '$1');

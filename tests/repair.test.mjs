@@ -45,6 +45,16 @@ test('preserves urls and double-slashes inside quoted strings', () => {
   ]);
 });
 
+test('preserves apostrophes inside already-valid double-quoted strings', () => {
+  const result = repairJsonLike('{"note": "keep \'quoted\' text"}');
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data, {
+    note: "keep 'quoted' text"
+  });
+  assert.deepEqual(result.repairs, []);
+});
+
 test('removes block comments and reports them distinctly from line comments', () => {
   const result = repairJsonLike('{ /* block */ value: 1 }');
 
