@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Almost JSON</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero card">
+        <p class="eyebrow">Almost JSON</p>
+        <h1>Paste messy almost-JSON, get valid pretty JSON and an exact repair trail in one tap.</h1>
+        <p class="hero-copy">Built for fast phone triage when copied payloads are close, but not quite parseable.</p>
+      </section>
+
+      <section class="composer card">
+        <label class="label" for="source-input">Near-JSON payload</label>
+        <textarea id="source-input" spellcheck="false" aria-describedby="status-result"></textarea>
+        <div class="button-row" aria-label="actions">
+          <button id="repair-button" class="primary" type="button">Repair payload</button>
+          <button data-example-index="0" type="button">Load example 1</button>
+          <button data-example-index="1" type="button">Load example 2</button>
+          <button data-example-index="2" type="button">Load example 3</button>
+          <button id="copy-button" type="button">Copy JSON</button>
+        </div>
+        <p id="example-caption" class="caption"></p>
+      </section>
+
+      <section class="status-grid">
+        <article class="status-card card">
+          <span class="status-label">Parse result</span>
+          <strong id="status-result">Waiting for input</strong>
+        </article>
+        <article class="status-card card">
+          <span class="status-label">Repair count</span>
+          <strong id="status-repairs">0</strong>
+        </article>
+        <article class="status-card card">
+          <span class="status-label">Output size</span>
+          <strong id="status-size">0 chars</strong>
+        </article>
+      </section>
+
+      <section class="panels">
+        <article class="panel card">
+          <div class="panel-header">
+            <h2>Repairs</h2>
+          </div>
+          <ul id="repair-list" class="repair-list">
+            <li class="placeholder">Run a repair to see exactly what changed.</li>
+          </ul>
+        </article>
+
+        <article class="panel card">
+          <div class="panel-header">
+            <h2>Valid JSON</h2>
+          </div>
+          <pre id="output-panel" class="output-panel">// Repaired JSON will appear here.</pre>
+        </article>
+
+        <article class="panel card error-panel is-hidden" id="error-panel-wrap">
+          <div class="panel-header">
+            <h2>Parse error</h2>
+          </div>
+          <pre id="error-panel" class="error-copy"></pre>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
