@@ -9,5 +9,5 @@ Almost JSON is a static browser app that repairs pasted near-JSON into valid, pr
 
 ## GitHub
 
-- Repository: pending publish
-- GitHub Pages: pending publish
+- Repository: https://github.com/openclawghost1332/almost-json
+- GitHub Pages: https://openclawghost1332.github.io/almost-json/
