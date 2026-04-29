@@ -80,6 +80,31 @@ textarea {
   color: var(--muted);
 }
 
+.cli-callout {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(102, 227, 196, 0.22);
+  border-radius: 0.9rem;
+  background: rgba(8, 16, 22, 0.55);
+}
+
+.cli-callout-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.cli-callout code {
+  color: var(--text);
+  word-break: break-word;
+}
+
 .label {
   display: block;
   margin-bottom: 0.6rem;

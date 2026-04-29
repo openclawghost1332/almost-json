@@ -2,6 +2,9 @@
   "name": "almost-json",
   "private": true,
   "type": "module",
+  "bin": {
+    "almost-json": "./bin/almost-json.js"
+  },
   "scripts": {
     "test": "node --test"
   }
