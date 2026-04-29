@@ -55,6 +55,16 @@ test('preserves apostrophes inside already-valid double-quoted strings', () => {
   assert.deepEqual(result.repairs, []);
 });
 
+test('does not quote bare keys inside already-valid double-quoted strings', () => {
+  const result = repairJsonLike('{"note":"template {x:1} here"}');
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data, {
+    note: 'template {x:1} here'
+  });
+  assert.deepEqual(result.repairs, []);
+});
+
 test('removes block comments and reports them distinctly from line comments', () => {
   const result = repairJsonLike('{ /* block */ value: 1 }');
 

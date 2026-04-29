@@ -1,5 +1,4 @@
 const SMART_QUOTES = /[“”‘’]/g;
-const BARE_KEYS = /([{,]\s*)([A-Za-z_$][\w$-]*)(\s*:)/g;
 const TRAILING_COMMAS = /,\s*([}\]])/g;
 
 function normalizeSmartQuotes(input) {
@@ -74,6 +73,72 @@ function stripComments(input) {
 
 function toJsonDoubleQuotedString(value) {
   return JSON.stringify(value.replace(/\\'/g, "'"));
+}
+
+function quoteBareObjectKeys(input) {
+  let output = '';
+  let quote = null;
+  let escaped = false;
+  let quoted = false;
+
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+
+    if (quote) {
+      output += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (char === '"' || char === "'") {
+      quote = char;
+      output += char;
+      continue;
+    }
+
+    if (char === '{' || char === ',') {
+      output += char;
+
+      let lookahead = index + 1;
+      while (lookahead < input.length && /\s/.test(input[lookahead])) {
+        output += input[lookahead];
+        lookahead += 1;
+      }
+
+      if (/[A-Za-z_$]/.test(input[lookahead] ?? '')) {
+        let keyEnd = lookahead + 1;
+        while (keyEnd < input.length && /[\w$-]/.test(input[keyEnd])) {
+          keyEnd += 1;
+        }
+
+        let colonIndex = keyEnd;
+        while (colonIndex < input.length && /\s/.test(input[colonIndex])) {
+          colonIndex += 1;
+        }
+
+        if (input[colonIndex] === ':') {
+          output += `"${input.slice(lookahead, keyEnd)}"`;
+          output += input.slice(keyEnd, colonIndex + 1);
+          quoted = true;
+          index = colonIndex;
+          continue;
+        }
+      }
+
+      index = lookahead - 1;
+      continue;
+    }
+
+    output += char;
+  }
+
+  return { output, quoted };
 }
 
 function convertSingleQuotedStrings(input) {
@@ -166,10 +231,10 @@ export function repairJsonLike(input) {
   }
   normalized = commentStripped.output;
 
-  const withQuotedKeys = normalized.replace(BARE_KEYS, '$1"$2"$3');
-  if (withQuotedKeys !== normalized) {
+  const quotedKeys = quoteBareObjectKeys(normalized);
+  if (quotedKeys.quoted) {
     repairs.push('Quoted bare object keys');
-    normalized = withQuotedKeys;
+    normalized = quotedKeys.output;
   }
 
   const singleQuotedConverted = convertSingleQuotedStrings(normalized);
