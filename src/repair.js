@@ -1,6 +1,4 @@
 const SMART_QUOTES = /[“”‘’]/g;
-const BLOCK_COMMENTS = /\/\*[\s\S]*?\*\//g;
-const LINE_COMMENTS = /(^|[^:])\/\/.*$/gm;
 const BARE_KEYS = /([{,]\s*)([A-Za-z_$][\w$-]*)(\s*:)/g;
 const TRAILING_COMMAS = /,\s*([}\]])/g;
 const SINGLE_QUOTED_STRING = /'((?:\\.|[^'\\])*)'/g;
@@ -10,6 +8,69 @@ function normalizeSmartQuotes(input) {
     if (char === '“' || char === '”') return '"';
     return "'";
   });
+}
+
+function stripComments(input) {
+  let output = '';
+  let removedLineComments = false;
+  let removedBlockComments = false;
+  let quote = null;
+  let escaped = false;
+
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+    const next = input[index + 1];
+
+    if (quote) {
+      output += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (char === '"' || char === "'") {
+      quote = char;
+      output += char;
+      continue;
+    }
+
+    if (char === '/' && next === '/') {
+      removedLineComments = true;
+      index += 2;
+      while (index < input.length && input[index] !== '\n' && input[index] !== '\r') {
+        index += 1;
+      }
+      if (index < input.length) {
+        output += input[index];
+      }
+      continue;
+    }
+
+    if (char === '/' && next === '*') {
+      removedBlockComments = true;
+      index += 2;
+      while (index < input.length && !(input[index] === '*' && input[index + 1] === '/')) {
+        index += 1;
+      }
+      if (index < input.length) {
+        index += 1;
+      }
+      continue;
+    }
+
+    output += char;
+  }
+
+  return {
+    output,
+    removedLineComments,
+    removedBlockComments
+  };
 }
 
 function toJsonDoubleQuotedString(value) {
@@ -26,12 +87,14 @@ export function repairJsonLike(input) {
     normalized = withSmartQuotes;
   }
 
-  const withoutBlockComments = normalized.replace(BLOCK_COMMENTS, '');
-  const withoutComments = withoutBlockComments.replace(LINE_COMMENTS, '$1');
-  if (withoutComments !== normalized) {
-    repairs.push('Removed line comments');
-    normalized = withoutComments;
+  const commentStripped = stripComments(normalized);
+  if (commentStripped.removedBlockComments) {
+    repairs.push('Removed block comments');
   }
+  if (commentStripped.removedLineComments) {
+    repairs.push('Removed line comments');
+  }
+  normalized = commentStripped.output;
 
   const withQuotedKeys = normalized.replace(BARE_KEYS, '$1"$2"$3');
   if (withQuotedKeys !== normalized) {
